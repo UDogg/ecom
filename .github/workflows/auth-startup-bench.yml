@@ -1,0 +1,55 @@
+name: auth startup bench
+
+# Manual-only: re-measure the auth-service jlink/CDS/AOT cold start on real Temurin JDK 25.
+# Run it from the Actions tab or: gh api -X POST repos/UDogg/ecom/actions/workflows/auth-startup-bench.yml/dispatches -f ref=<branch>
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "Runs per variant (first is warm-up, dropped)"
+        default: "6"
+  # Also runs when the benchmark itself changes, so it can be exercised on a branch before the workflow
+  # exists on the default branch (where workflow_dispatch-by-name only becomes available afterward).
+  push:
+    paths:
+      - bench/auth-startup.sh
+      - .github/workflows/auth-startup-bench.yml
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: auth
+          POSTGRES_PASSWORD: benchpw
+          POSTGRES_DB: auth
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U auth"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Measure cold start (plain vs AppCDS vs AOT cache)
+        env:
+          RUNS: ${{ inputs.runs }}
+          PGHOST: localhost
+        run: bash bench/auth-startup.sh | tee /tmp/bench-out.txt
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '## auth-service cold start — Temurin 25'
+            echo '```'
+            grep -E 'JDK:|jre size|archive|AOT cache|RESULT' /tmp/bench-out.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

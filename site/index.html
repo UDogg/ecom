@@ -110,7 +110,7 @@
       <div class="card" data-tilt data-reveal><h3>Correct under failure</h3><p>Stock is reserved at checkout, payments are idempotent and reconciled, a capture for an expired order is refunded automatically, and events survive a broker outage.</p></div>
       <div class="card" data-tilt data-reveal><h3>Break-glass, audited</h3><p>When the BFF is down, operators get a 15-minute token acting as one named user, with a reason, recorded in an append-only table. Machine accounts get narrow SYSTEM tokens.</p></div>
       <div class="card" data-tilt data-reveal><h3>Sized by the machine</h3><p>Postgres, the JVM, Go, gunicorn and uvicorn all size themselves from their container; the run script gives each a share of the instance. A bigger instance is used fully with no edits.</p></div>
-      <div class="card" data-tilt data-reveal><h3>Fast where it matters</h3><p>Public catalog reads are micro-cached and coalesced in the BFF; the storefront is precompressed in memory; queries have matching indexes; Java starts in 2.9 s from a class-data archive.</p></div>
+      <div class="card" data-tilt data-reveal><h3>Fast where it matters</h3><p>Public catalog reads are micro-cached and coalesced in the BFF; the storefront is precompressed in memory; queries have matching indexes; Java starts in ~2.6 s from a Java 25 AOT cache.</p></div>
       <div class="card" data-tilt data-reveal><h3>Kept current</h3><p>Dependabot updates every ecosystem weekly, and CI fails on any deprecated API in Python, Go and Java, so updates stay small and boring.</p></div>
     </div>
   </section>
