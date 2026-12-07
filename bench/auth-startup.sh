@@ -35,11 +35,11 @@ trap 'rm -rf "$work"' EXIT
 say "== build jar =="
 ./mvnw -q -B -DskipTests package
 jar=$(ls target/auth-service-*.jar | head -1)
-cp "$jar" "$work/app-full.jar"
+cp "$jar" "$work/app.jar"          # named app.jar so `extract` yields app/app.jar, as the Dockerfile does
 cd "$work"
 
 say "== jlink custom runtime (same flags as the Dockerfile) =="
-java -Djarmode=tools -jar app-full.jar extract --destination app
+java -Djarmode=tools -jar app.jar extract --destination app
 mods=$(jdeps --ignore-missing-deps -q --recursive --multi-release "${major:-25}" --print-module-deps \
         --class-path 'app/lib/*' app/app.jar)
 jlink --add-modules "$mods,jdk.crypto.ec,jdk.localedata,jdk.naming.dns,jdk.management" \
