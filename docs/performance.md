@@ -24,8 +24,8 @@ RATE_DEFAULT_PER_MINUTE=100000000 ./run.sh && bench/run.sh
 
 | Footprint | Baseline | Now |
 |---|---|---|
-| auth-service image | 345 MB | 270 MB (jlink runtime 87 MB, plus a 47 MB class-data archive that buys the start-up below) |
-| auth-service start-up | 4.7 s | **2.9 s** |
+| auth-service image | 345 MB | ~288 MB (jlink runtime ~90 MB, plus a ~65 MB Java 25 AOT cache — ~18 MB more than the old class-data archive — that buys the start-up below) |
+| auth-service start-up | 4.7 s | **2.6 s** (Temurin 25 AOT cache) |
 | commerce-core image (production) | 301 MB | 272 MB |
 | intelligence image | 254 MB | 280 MB (uvloop and httptools: space traded for a faster event loop and parser) |
 | BFF image, now including the whole storefront | 16 MB | 18 MB |
@@ -63,8 +63,12 @@ base, which the disk stores once.
 **Start-up and size**
 
 - auth-service runs on a **jlink-ed Java runtime** holding only the modules the application uses,
-  with a **class-data-sharing archive** recorded at build time from a training start that stops
-  before anything touches the database.
+  with a **Java 25 AOT cache** (Project Leyden) recorded at build time from a training start that
+  stops before anything touches the database: it maps in the classes Spring loads and links plus their
+  method profiles, so a real start skips loading, linking and re-profiling. Re-measured on Temurin 25
+  with [`bench/auth-startup.sh`](../bench/auth-startup.sh) (median full start-to-ready): ~3.85 s on the
+  jlink runtime's JDK-module CDS alone → **2.60 s** with the AOT cache, a touch faster than the pre-25
+  AppCDS archive (2.75 s) and with better warm-up, for ~18 MB more cache on disk.
 - Python services get their dependencies in a **virtualenv built in a throwaway stage**: no pip, no
   build caches, no third-party test suites; commerce-core's production image also drops translations
   (i18n is off), the admin's and the browsable API's static files, and GeoDjango, and the build runs
