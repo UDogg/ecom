@@ -8,6 +8,12 @@ on:
       runs:
         description: "Runs per variant (first is warm-up, dropped)"
         default: "6"
+  # Also runs when the benchmark itself changes, so it can be exercised on a branch before the workflow
+  # exists on the default branch (where workflow_dispatch-by-name only becomes available afterward).
+  push:
+    paths:
+      - bench/auth-startup.sh
+      - .github/workflows/auth-startup-bench.yml
 
 permissions:
   contents: read
